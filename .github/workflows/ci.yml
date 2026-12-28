@@ -1,0 +1,52 @@
+name: Application checks
+on: [pull_request, push]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+        env:
+          HUSKY: '0'
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm test
+  containers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      COMPOSE_PROJECT_NAME: birdie-ci
+      COMPOSE_PROFILES: audio
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Build and verify the dashboard and broker on an isolated network
+        run: |
+          set -euo pipefail
+          export BIRDNET_MQTT_USER="$(openssl rand -hex 8)"
+          export BIRDNET_MQTT_PASS="$(openssl rand -hex 24)"
+          docker compose config --quiet
+          docker compose build birdie
+          docker compose up -d --wait --wait-timeout 90 mosquitto birdie
+          curl --fail --silent http://127.0.0.1:3000/health
+          curl --fail --silent http://127.0.0.1:3000/ | grep -q 'id="root"'
+          docker compose exec -T birdie sh -ec 'test "$(id -u)" = 1000 && test -s /app/data/birdie.db'
+          docker compose exec -T birdie node --input-type=module < tests/broker.mjs
+      - if: failure()
+        run: docker compose logs --tail=20 mosquitto
+      - if: always()
+        run: docker compose down --volumes

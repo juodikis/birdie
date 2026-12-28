@@ -1,0 +1,101 @@
+services:
+  # ── Internal MQTT broker ──────────────────────────────────────────────────
+  mosquitto:
+    image: eclipse-mosquitto:2
+    profiles: [audio]
+    user: '1883:1883'
+    entrypoint: ['/bin/sh', '/etc/init-mqtt.sh']
+    restart: unless-stopped
+    read_only: true
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    tmpfs:
+      - /run/mqtt:uid=1883,gid=1883,mode=0700
+      # mosquitto_passwd -U also creates a private working file under /tmp.
+      - /tmp:uid=1883,gid=1883,mode=0700,size=8m
+    healthcheck:
+      # Linux TCP port 1883 (075B), state LISTEN (0A). No credentials in the probe.
+      test: ['CMD', 'grep', '-q', '00000000:075B 00000000:0000 0A', '/proc/net/tcp']
+      interval: 3s
+      timeout: 2s
+      retries: 5
+    environment:
+      BIRDNET_MQTT_USER: ${BIRDNET_MQTT_USER:-}
+      BIRDNET_MQTT_PASS: ${BIRDNET_MQTT_PASS:-}
+    volumes:
+      - ./mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./config/init-mqtt.sh:/etc/init-mqtt.sh:ro
+
+  # ── Bird audio detection ──────────────────────────────────────────────────
+  birdnet-go:
+    image: ghcr.io/tphakala/birdnet-go:20261122
+    profiles: [audio]
+    init: true
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:8080:8080' # BirdNET-Go dashboard
+    volumes:
+      - ./config/birdnet.yaml.tmpl:/tmp/birdnet.yaml.tmpl:ro
+      - birdnet_data:/root/BirdNET-Go
+      - birdnet_clips:/root/BirdNET-Go/clips
+      - ./config/init-birdnet.sh:/tmp/init-birdnet.sh:ro
+    environment:
+      TZ: ${TZ:-UTC}
+      BIRDNET_MQTT_USER: ${BIRDNET_MQTT_USER:-}
+      BIRDNET_MQTT_PASS: ${BIRDNET_MQTT_PASS:-}
+      BIRDNET_RTSP_URL: ${BIRDNET_RTSP_URL:-}
+      BIRDNET_LATITUDE: ${BIRDNET_LATITUDE:-0}
+      BIRDNET_LONGITUDE: ${BIRDNET_LONGITUDE:-0}
+    entrypoint: ['/bin/sh', '/tmp/init-birdnet.sh']
+    depends_on:
+      mosquitto:
+        condition: service_healthy
+
+  # ── Birdie dashboard ─────────────────────────────────────────────────────
+  birdie:
+    build: .
+    init: true
+    read_only: true
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    tmpfs:
+      - /tmp:mode=1777,size=64m
+    ports:
+      - '127.0.0.1:3000:3000'
+    environment:
+      - PORT=3000
+      - DATA_DIR=/app/data
+      # BirdNET-Go publishes to the internal Mosquitto broker
+      - BIRDNET_MQTT_HOST=${BIRDNET_MQTT_HOST:-}
+      # BirdNET-Go HTTP API (used for polling detections + proxying audio/spectrograms)
+      - BIRDNET_HOST=${BIRDNET_HOST:-}
+      # Match BirdNET-Go's TZ so date/time strings are parsed in the same timezone
+      - TZ=${TZ:-UTC}
+      - FRIGATE_HOST=${FRIGATE_HOST:-}
+      - FRIGATE_CAMERA=${FRIGATE_CAMERA:-}
+      - FRIGATE_TOKEN=${FRIGATE_TOKEN:-}
+      - MIN_CONFIDENCE=${MIN_CONFIDENCE:-}
+      - MQTT_HOST=${MQTT_HOST:-}
+      - MQTT_USER=${MQTT_USER:-}
+      - MQTT_PASS=${MQTT_PASS:-}
+      - MQTT_TOPIC_PREFIX=${MQTT_TOPIC_PREFIX:-}
+      - OLLAMA_HOST=${OLLAMA_HOST:-}
+      - OLLAMA_MODEL=${OLLAMA_MODEL:-}
+      - CONTACT_EMAIL=${CONTACT_EMAIL:-}
+      - HA_URL=${HA_URL:-}
+      - HA_TOKEN=${HA_TOKEN:-}
+      - HA_TEMP_SENSOR=${HA_TEMP_SENSOR:-}
+      - HA_HUMIDITY_SENSOR=${HA_HUMIDITY_SENSOR:-}
+      - VIEWER_PASS=${VIEWER_PASS:-}
+      - ADMIN_PASS=${ADMIN_PASS:-}
+      - BIRDNET_MQTT_USER=${BIRDNET_MQTT_USER:-}
+      - BIRDNET_MQTT_PASS=${BIRDNET_MQTT_PASS:-}
+      - BIRDNET_MQTT_TOPIC=${BIRDNET_MQTT_TOPIC:-}
+    volumes:
+      - birdie_data:/app/data
+    restart: unless-stopped
+
+volumes:
+  birdie_data:
+  birdnet_data:
+  birdnet_clips: # kept for BirdNET-Go internal use

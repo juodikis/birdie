@@ -1,0 +1,208 @@
+@import 'tailwindcss';
+
+@theme {
+	--font-display: 'Playfair Display', serif;
+	--font-sans: 'DM Sans', system-ui, sans-serif;
+}
+
+/* ── Tailwind tokens → CSS custom properties ────────────── */
+@theme inline {
+	/* Canvas / surfaces */
+	--color-canvas: var(--bg);
+	--color-active: var(--active);
+	--color-panel: var(--surface);
+	--color-panel-2: var(--surface2);
+	--color-panel-3: var(--surface3);
+	/* Borders */
+	--color-rim: var(--border);
+	--color-rim-2: var(--border2);
+	/* Sidebar */
+	--color-nav: var(--sidebar);
+	--color-nav-rim: var(--sideborder);
+	--color-nav-fg: var(--sidetext);
+	--color-nav-active: var(--sideactive);
+	/* Text */
+	--color-fg: var(--text);
+	--color-fg-mid: var(--textmid);
+	--color-fg-muted: var(--textmuted);
+	/* Accent (green) */
+	--color-accent: var(--green);
+	--color-accent-lt: var(--greenlt);
+	--color-accent-dk: var(--greendk);
+	/* Caution (amber) */
+	--color-caution: var(--amber);
+	--color-caution-lt: var(--amberlt);
+	/* Alert (clay/red) */
+	--color-alert: var(--clay);
+	--color-alert-lt: var(--claylt);
+	/* Info (blue) */
+	--color-info: var(--blue);
+	--color-info-lt: var(--bluelt);
+
+	--color-live: #6fb82e;
+}
+
+/* ── Design tokens ──────────────────────────────────────── */
+:root {
+	--bg: #e9e3d9;
+	--surface: #f2ede5;
+	--surface2: #ebe4da;
+	--surface3: #e2dbd0;
+	--border: #d4ccc0;
+	--border2: #c8bfb2;
+	--sidebar: #232018;
+	--sideborder: #3a3428;
+	--sidetext: #b0a892;
+	--sideactive: #332e22;
+	--text: #221e16;
+	--textmid: #5a5245;
+	--textmuted: #9a9082;
+	--green: oklch(48% 0.1 218);
+	--greenlt: oklch(88% 0.06 218);
+	--active: oklch(36% 0.09 218);
+	--amber: oklch(60% 0.13 68);
+	--amberlt: oklch(90% 0.07 72);
+	--clay: oklch(56% 0.11 38);
+	--claylt: oklch(90% 0.06 42);
+	--blue: oklch(54% 0.1 248);
+	--bluelt: oklch(90% 0.06 248);
+	--r: 10px;
+	--shadow-sm: 0 1px 2px rgba(34, 30, 22, 0.07);
+	--shadow: 0 2px 8px rgba(34, 30, 22, 0.08), 0 1px 2px rgba(34, 30, 22, 0.06);
+	--shadow-lg: 0 8px 40px rgba(34, 30, 22, 0.18), 0 2px 8px rgba(34, 30, 22, 0.08);
+}
+
+[data-dark='true'] {
+	--bg: #19180f;
+	--surface: #211f15;
+	--surface2: #282519;
+	--surface3: #302d1f;
+	--border: #3a3628;
+	--border2: #4a4636;
+	--sidebar: #121108;
+	--sideborder: #2a2820;
+	--sidetext: #706850;
+	--sideactive: #222018;
+	--text: #e4ddd0;
+	--textmid: #a09880;
+	--textmuted: #70685a;
+	--greenlt: oklch(24% 0.06 218);
+	--active: oklch(88% 0.06 218);
+	--amberlt: oklch(24% 0.07 72);
+	--claylt: oklch(24% 0.06 42);
+	--bluelt: oklch(24% 0.06 248);
+	--shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+	--shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+	--shadow-lg: 0 8px 40px rgba(0, 0, 0, 0.6), 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+
+/* ── Base ───────────────────────────────────────────────── */
+* {
+	-webkit-font-smoothing: antialiased;
+	-moz-osx-font-smoothing: grayscale;
+}
+
+html,
+body,
+#root {
+	height: 100%;
+}
+
+body {
+	font-family: 'DM Sans', system-ui, sans-serif;
+	background: var(--bg);
+	color: var(--text);
+}
+
+input,
+select,
+button {
+	font-family: inherit;
+}
+
+/* ── Scrollbar ──────────────────────────────────────────── */
+::-webkit-scrollbar {
+	width: 5px;
+	height: 5px;
+}
+::-webkit-scrollbar-track {
+	background: transparent;
+}
+::-webkit-scrollbar-thumb {
+	background: var(--border2);
+	border-radius: 3px;
+}
+
+/* ── Animations ─────────────────────────────────────────── */
+@keyframes blink {
+	0%,
+	100% {
+		opacity: 1;
+	}
+	50% {
+		opacity: 0.25;
+	}
+}
+@keyframes scanline {
+	0% {
+		transform: translateY(-100%);
+	}
+	100% {
+		transform: translateY(100vh);
+	}
+}
+@keyframes fadeIn {
+	from {
+		opacity: 0;
+		transform: translateY(4px);
+	}
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+@keyframes modalIn {
+	from {
+		opacity: 0;
+		transform: scale(0.97) translateY(8px);
+	}
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+/* ── Animation tokens (Tailwind animate-*) ──────────────── */
+@theme {
+	--animate-blink: blink 2.5s infinite;
+	--animate-blink-fast: blink 1s infinite;
+	--animate-modal-in: modalIn 0.22s ease;
+}
+
+/* ── Camera / overlay utilities ─────────────────────────── */
+@layer utilities {
+	.bg-cam-texture {
+		background: repeating-linear-gradient(
+			165deg,
+			#141910 0,
+			#141910 90px,
+			#111710 90px,
+			#111710 180px
+		);
+	}
+	.bg-cam-texture-sm {
+		background: repeating-linear-gradient(
+			160deg,
+			#141910 0,
+			#141910 80px,
+			#111710 80px,
+			#111710 160px
+		);
+	}
+	.bg-cam-fade {
+		background: linear-gradient(to bottom, transparent, rgba(10, 14, 8, 0.85));
+	}
+	.bg-modal-overlay {
+		background: rgba(15, 12, 8, 0.72);
+	}
+}
